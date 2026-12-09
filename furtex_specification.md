@@ -60,7 +60,7 @@
 | 偽陽性 | 一覧から隠すが LLM コンテキストには残すフラグ |
 | リング | UI 用の直近レコード保持 (最大 10,000 件、メモリ) |
 | ワンタイムトークン | 起動時にターミナルへ表示する 1 回限りの認証用トークン |
-| セッション ID | ワンタイムトークンと引き換えたベアラトークン (sessionStorage に保存) |
+| セッション ID | ワンタイムトークンと引き換えたベアラトークン (localStorage に保存) |
 
 ---
 
@@ -783,7 +783,7 @@ data: {"error": "..."}
 1. 起動時、OS の CSPRNG でワンタイムトークン (32 バイト、base64url) を生成し、ターミナルに表示する。有効期限は 5 分。
 2. UI は URL の `#t=<token>` (または入力欄) で受け取り、`POST /api/session {token}` へ送る。
 3. サーバはトークンを定数時間比較で検証し、セッション ID (32 バイト、CSPRNG) を返してトークンを**即時失効**させる。
-4. UI はセッション ID を `sessionStorage` に保存し、以後すべての API 呼び出しに `Authorization: Bearer <session_id>` を付ける。
+4. UI はセッション ID を `localStorage` に保存し、以後すべての API 呼び出しに `Authorization: Bearer <session_id>` を付ける。
 5. セッションはプロセス内メモリのみ (再起動で全失効)。UI はトークンを URL から消す (`history.replaceState`)。
 6. `/api/events` (WebSocket) はブラウザ API がヘッダを設定できないため `?token=<session_id>` で渡す。
 
@@ -894,7 +894,7 @@ data: {"error": "..."}
 | WSTG アラート | 指定ステータスのみ。カスタムルールは常時 |
 | 偽陽性 | 一覧非表示、LLM コンテキストには含む |
 | 強制ブラウズ | フォルダのみ。browse 由来は再帰トリガーしない。許可ホスト外は実行しない |
-| 認証 | Bearer 認証。セッション ID は sessionStorage、Cookie は使わない (§12.3) |
+| 認証 | Bearer 認証。セッション ID は localStorage、Cookie は使わない (§12.3) |
 | JSON 本文 | `analysis.json_params=true` (既定) で文字列値 1 階層のみパラメータ化 |
 | LLM 送信 | Page / Magic 分析は Cookie / Set-Cookie / Authorization を含むヘッダを送信 (§10.5) |
 | CA 鍵 | `ca.key.pem` の ACL と診断後の信頼ストア削除は運用者責任 |

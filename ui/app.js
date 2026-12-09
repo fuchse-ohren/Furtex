@@ -285,14 +285,8 @@
     return String(alert.rule_id || '') + '|' + String(alert.page_key || '');
   }
 
-  function sessionStorageGet(key) {
-    try { return window.sessionStorage.getItem(key) || ''; } catch (e) { return ''; }
-  }
-  function sessionStorageSet(key, value) {
-    try { window.sessionStorage.setItem(key, value); } catch (e) { /* private mode */ }
-  }
-  function sessionStorageRemove(key) {
-    try { window.sessionStorage.removeItem(key); } catch (e) { /* private mode */ }
+  function localStorageRemove(key) {
+    try { window.localStorage.removeItem(key); } catch (e) { /* private mode */ }
   }
   function localStorageGet(key) {
     try { return window.localStorage.getItem(key) || ''; } catch (e) { return ''; }
@@ -446,7 +440,7 @@
 
   function handleUnauthorized() {
     if (state.gateVisible) return;
-    sessionStorageRemove(SID_KEY);
+    localStorageRemove(SID_KEY);
     state.sid = '';
     state.authFailureNoted = true;
     showTokenGate('セッションが失効しました。ターミナルに表示された新しいワンタイムトークンを入力してください。');
@@ -798,7 +792,7 @@
   function showTokenGate(message) {
     state.gateVisible = true;
     state.sid = '';
-    sessionStorageRemove(SID_KEY);
+    localStorageRemove(SID_KEY);
     state.wsHadConnection = false;
     closeWebSocket();
     stopBrowsePoll();
@@ -833,7 +827,7 @@
     try {
       const sid = await createSession(token);
       state.sid = sid;
-      sessionStorageSet(SID_KEY, sid);
+      localStorageSet(SID_KEY, sid);
       state.authFailureNoted = false;
       hideTokenGate();
       await openApp();
@@ -880,7 +874,7 @@
     bindGlobalEvents();
     bindTopbarEvents();
     const token = consumeTokenHash();
-    state.sid = sessionStorageGet(SID_KEY);
+    state.sid = localStorageGet(SID_KEY);
     if (token) {
       showBoot();
       await redeemToken(token);
