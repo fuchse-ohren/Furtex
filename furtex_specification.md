@@ -2,8 +2,8 @@
 
 - 文書名: `furtex_specification.md`
 - 対象: Furtex Inspector (単一 exe / Windows x64)
-- バージョン: 1.0.0 (Cargo package `FURTEX`)
-- 最終更新: v1.0.0 (ページ分析の素材/メソッド別重複排除・手動キュー、Markdown 表、コードコピー、簡潔プロンプト ほか)
+- バージョン: 1.0.1 (Cargo package `FURTEX`)
+- 最終更新: v1.0.1 (アラート保持上限 `analysis.alerts_per_rule_max` を追加)
 
 ---
 
@@ -185,6 +185,7 @@ Ctrl+C で終了。終了時に analysis worker が dirty な状態を保存す�
 | `[analysis] json_params` | bool | true | `application/json` 本文の文字列値を 1 階層までパラメータ化 |
 | `[analysis] page_llm` | bool | true | text/html ページ分析 |
 | `[analysis] page_llm_max` | usize | 2000 | ページ分析のプロジェクト累計上限 (0=無制限) |
+| `[analysis] alerts_per_rule_max` | usize | 20 | `rule_id` ごとのアラート保持上限 (0=無制限)。超過分の新規ページは記録しない (§8.7) |
 | `[analysis] alert_status_codes` | "all" \| [u16] | [200,301,302,403,500] | WSTG 検出対象ステータス。空配列=対象なし、`"all"`=全ステータス |
 | `[proxy] verify_upstream_tls` | bool | false | 上流 TLS 検証 |
 
@@ -501,6 +502,9 @@ kind `token` のノート:
   `cors-wildcard`, `dir-listing`, `verbose-error`, `version-disclosure`。
 - 集約キー: `rule_id|page_key` (`scheme://host/path`)。`url` は代表例 1 件のみ保持する。
   `count` を加算し `first_ts`/`last_ts` を更新。
+- 上限: `analysis.alerts_per_rule_max` (既定 20、`0`=無制限) で `rule_id` ごとに保持するアラート数を制限する。
+  新しいキーのとき既存件数が上限以上なら**記録しない** (挿入もイベント発行もせず破棄)。
+  既存キーのヒットは上限に関係なく `count` を加算し続ける。
 - 既存アラートの `false_positive` は更新時も保持。
 - 保存は 5 秒間隔で dirty 時のみ (一時ファイル + rename、10 世代保持。§11.2)。
 

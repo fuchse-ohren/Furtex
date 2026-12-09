@@ -252,6 +252,12 @@ impl AppState {
                     existing.clone()
                 }
                 None => {
+                    // shortcut: the cap counts page keys, hits on already
+                    // recorded pages keep aggregating; count in O(n) per rule.
+                    let max = self.cfg.read().unwrap().analysis.alerts_per_rule_max;
+                    if max > 0 && alerts.values().filter(|a| a.rule_id == rule_id).count() >= max {
+                        return;
+                    }
                     let alert = Alert {
                         id: self.next_id("alert"),
                         ts: now,

@@ -106,6 +106,8 @@ pub struct AnalysisConfig {
     pub json_params: bool,
     pub page_llm: bool,
     pub page_llm_max: usize,
+    /// Alerts kept per `rule_id`; `0` = unlimited.
+    pub alerts_per_rule_max: usize,
     pub alert_status_codes: StatusFilter,
 }
 
@@ -118,6 +120,7 @@ impl Default for AnalysisConfig {
             json_params: true,
             page_llm: true,
             page_llm_max: 2000,
+            alerts_per_rule_max: 20,
             alert_status_codes: StatusFilter::Codes(vec![200, 301, 302, 403, 500]),
         }
     }
@@ -226,6 +229,8 @@ reflect_max_occurrences = 3
 json_params = true
 page_llm = true
 page_llm_max = 2000
+# Alerts kept per rule_id (0 = unlimited). Further pages are not recorded.
+alerts_per_rule_max = 20
 # "all" or a list of status codes.
 alert_status_codes = [200, 301, 302, 403, 500]
 
@@ -316,6 +321,14 @@ alert_status_codes = "all"
         assert_eq!(cfg.browse.stop_after_block_streak, 7);
         assert_eq!(cfg.capture.text_body_bytes, 1234);
         assert_eq!(cfg.analysis.alert_status_codes, StatusFilter::All);
+    }
+
+    #[test]
+    fn alerts_per_rule_max() {
+        let mut cfg: Config = toml::from_str(DEFAULT_CONFIG_TOML).unwrap();
+        assert_eq!(cfg.analysis.alerts_per_rule_max, 20);
+        cfg = toml::from_str("[analysis]\nalerts_per_rule_max = 0\n").unwrap();
+        assert_eq!(cfg.analysis.alerts_per_rule_max, 0);
     }
 
     #[test]
