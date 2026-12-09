@@ -226,11 +226,22 @@ pub async fn test_connection(state: &AppState) -> anyhow::Result<String> {
 // Chat context
 // ---------------------------------------------------------------------------
 
+/// Marks an item the user flagged as a false positive, so the model does not
+/// re-report it as a finding.
+pub(crate) fn fp_mark(false_positive: bool) -> &'static str {
+    if false_positive {
+        " [偽陽性]"
+    } else {
+        ""
+    }
+}
+
 /// Build the chat context block. Returns the text and how many items were
 /// dropped to stay within 65,535 chars.
 pub fn build_context(state: &AppState, sel: &ChatContextSel) -> (String, usize) {
     const LIMIT: usize = 65535;
     let mut blocks: Vec<String> = Vec::new();
+    let mut has_fp = false;
 
     {
         let notes = state.notes.read().unwrap();
@@ -240,7 +251,8 @@ pub fn build_context(state: &AppState, sel: &ChatContextSel) -> (String, usize) 
         if !picked.is_empty() {
             let mut s = String::from("## ノート\n");
             for n in picked {
-                s.push_str(&format!("- [{}] {} ({}): {}\n", n.kind, n.title, n.url.clone().unwrap_or_default(), n.body));
+                has_fp |= n.false_positive;
+                s.push_str(&format!("- [{}]{} {} ({}): {}\n", n.kind, fp_mark(n.false_positive), n.title, n.url.clone().unwrap_or_default(), n.body));
             }
             blocks.push(s);
         }
@@ -266,9 +278,10 @@ pub fn build_context(state: &AppState, sel: &ChatContextSel) -> (String, usize) 
         if !picked.is_empty() {
             let mut s = String::from("## アラート\n");
             for a in picked {
+                has_fp |= a.false_positive;
                 s.push_str(&format!(
-                    "- [{}] {} {} ({}件): {}\n",
-                    a.severity, a.rule_id, a.name, a.count, a.url
+                    "- [{}]{} {} {} ({}件): {}\n",
+                    a.severity, fp_mark(a.false_positive), a.rule_id, a.name, a.count, a.url
                 ));
             }
             blocks.push(s);
@@ -280,7 +293,14 @@ pub fn build_context(state: &AppState, sel: &ChatContextSel) -> (String, usize) 
             let notes = state.notes.read().unwrap();
             for id in &sel.notes {
                 if let Some(n) = notes.iter().find(|n| n.id == *id) {
-                    s.push_str(&format!("- ノート[{}] {}: {}\n", n.id, n.title, n.body));
+                    has_fp |= n.false_positive;
+                    s.push_str(&format!(
+                        "- ノート[{}]{} {}: {}\n",
+                        n.id,
+                        fp_mark(n.false_positive),
+                        n.title,
+                        n.body
+                    ));
                 }
             }
         }
@@ -303,9 +323,10 @@ pub fn build_context(state: &AppState, sel: &ChatContextSel) -> (String, usize) 
             let alerts = state.alerts.read().unwrap();
             for a in &sel.alerts {
                 if let Some(found) = alerts.get(&format!("{}|{}", a.rule_id, a.page_key)) {
+                    has_fp |= found.false_positive;
                     s.push_str(&format!(
-                        "- アラート {} {}: {} (URL: {})\n",
-                        found.rule_id, found.name, found.detail, found.url
+                        "- アラート{} {} {}: {} (URL: {})\n",
+                        fp_mark(found.false_positive), found.rule_id, found.name, found.detail, found.url
                     ));
                 }
             }
@@ -318,7 +339,12 @@ pub fn build_context(state: &AppState, sel: &ChatContextSel) -> (String, usize) 
         blocks.remove(0);
         dropped += 1;
     }
-    let mut text: String = blocks.join("\n");
+    let mut text: String = if has_fp {
+        "※ [偽陽性] はユーザーが偽陽性と判定済みの項目です。所見として扱わず、再指摘しないでください。\n\n".to_string()
+    } else {
+        String::new()
+    };
+    text.push_str(&blocks.join("\n"));
     if text.len() > LIMIT {
         let mut end = LIMIT;
         while end > 0 && !text.is_char_boundary(end) {
@@ -438,6 +464,12 @@ pub fn text_field(v: &serde_json::Value, key: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fp_marker_only_for_flagged_items() {
+        assert_eq!(fp_mark(true), " [偽陽性]");
+        assert_eq!(fp_mark(false), "");
+    }
 
     #[test]
     fn key_resolution_prefers_named_vars() {

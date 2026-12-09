@@ -3263,6 +3263,7 @@
       state.chat.active = data.id;
       state.chat.messages = [];
       state.chat.loaded = true;
+      clearChatAttachment();
       renderChatSessions();
       renderChatHeader();
       renderChatMessages();
@@ -3312,6 +3313,11 @@
     } catch (e) {
       if (btn) btn.disabled = false;
     }
+  }
+
+  function clearChatAttachment() {
+    state.chat.attachments = { notes: new Map(), captures: new Map(), alerts: new Map() };
+    renderChatAttachments();
   }
 
   function addChatAttachment(type, item) {

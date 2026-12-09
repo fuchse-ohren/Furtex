@@ -471,7 +471,12 @@ fn context_summary(state: &Arc<AppState>) -> String {
         out.push_str(&format!("- {host}: {}\n", node.children.len()));
     }
     for n in notes.iter().filter(|n| n.kind == "site").take(5) {
-        out.push_str(&format!("- {}: {}\n", n.title, n.body));
+        out.push_str(&format!(
+            "- {}{}: {}\n",
+            n.title,
+            crate::llm::fp_mark(n.false_positive),
+            n.body
+        ));
     }
     out
 }
