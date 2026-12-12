@@ -2471,7 +2471,7 @@
                 '<div class="field field-custom" id="magicCustomWrap" hidden><label class="field-label" for="magicCustom">カスタム値</label><input id="magicCustom" class="input" type="text" placeholder="英数字のみ" autocomplete="off"></div>' +
                 '<div class="field"><button type="submit" id="magicGenerate" class="btn btn-primary btn-block">生成する</button></div>' +
               '</form>' +
-              '<div class="field-hint" style="margin-top:8px">生成された値は以後の通信で反射検知に使用されます。</div>' +
+              '<div class="field-hint" style="margin-top:8px">生成された値は以後の通信で反射検知に使用されます。<br>マジックワードに続けて同じフォームに<span class="md"><code>&gt;&lt;\'"&amp;</code></span>などを入力しておくとLLMによる判定の精度が高まります</div>' +
             '</div>' +
           '</section>' +
           '<section class="card">' +
