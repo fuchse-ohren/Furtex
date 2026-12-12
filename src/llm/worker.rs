@@ -109,7 +109,7 @@ async fn reflection(
             );
             state.add_note(
                 "xss_payload_proposal",
-                format!("XSS ペイロード提案: {param_name}"),
+                format!("ペイロード提案: {param_name}"),
                 body,
                 Some(url.clone()),
             );
@@ -175,7 +175,7 @@ async fn page(
                 let rationale = llm::text_field(&parsed, "payload_rationale");
                 state.add_note(
                     "xss_payload_proposal",
-                    format!("XSS ペイロード提案: {heading}"),
+                    format!("ペイロード提案: {heading}"),
                     format!(
                         "### ページ分析からの提案\n\n- パラメータ: `{param}`\n- 反射位置: {context}\n- 提案ペイロード: `{payload}`\n- 根拠: {rationale}\n"
                     ),
